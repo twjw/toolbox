@@ -1,26 +1,32 @@
 {
 	"name": "wtbx-vite-inject-env",
-	"version": "1.0.2",
+	"version": "2.0.0",
 	"type": "module",
-	"description": "環境變數注入，更：propNames 會抓取 env 的 keyof (更: package.json 更新)",
+	"description": "環境變數注入 (更: 支援 Vite 8 Hook Filter API)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
-	"files": ["dist", "readme.md"],
+	"files": [
+		"dist",
+		"readme.md"
+	],
 	"scripts": {
 		"build": "tsup-node index.ts --platform node --format esm --dts --clean",
 		"publish-package": "pnpm run build && npm publish"
 	},
-	"keywords": ["typescript", "vite", "plugin", "env"],
+	"keywords": [
+		"typescript",
+		"vite",
+		"plugin",
+		"env"
+	],
 	"license": "ISC",
-	"dependencies": {
-		"vite": "^5.0.10"
-	},
 	"devDependencies": {
 		"@types/node": "^20.9.0",
+		"tsup": "^8.0.1",
 		"typescript": "^5.2.2",
-		"tsup": "^8.0.1"
+		"vite": "^8.4.1"
 	},
 	"peerDependencies": {
-		"vite": ">=5"
+		"vite": ">=8"
 	}
 }
