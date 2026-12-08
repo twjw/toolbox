@@ -1,26 +1,29 @@
 {
 	"name": "wtbx-vite-build-drop-log",
-	"version": "1.0.1",
+	"version": "2.0.0",
 	"type": "module",
-	"description": "構建移除 console (更: package.json 更新)",
+	"description": "構建移除 console (更: 使用 Rolldown Oxc 壓縮移除 console 與 debugger)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
-	"files": ["dist", "readme.md"],
+	"files": [
+		"dist",
+		"readme.md"
+	],
 	"scripts": {
 		"build": "tsup-node index.ts --platform node --format esm --dts --clean",
 		"publish-package": "pnpm run build && npm publish"
 	},
-	"keywords": ["typescript"],
+	"keywords": [
+		"typescript"
+	],
 	"license": "ISC",
-	"dependencies": {
-		"vite": "^5.0.10"
-	},
 	"devDependencies": {
 		"@types/node": "^20.9.0",
+		"tsup": "^8.0.1",
 		"typescript": "^5.2.2",
-		"tsup": "^8.0.1"
+		"vite": "^8.4.1"
 	},
 	"peerDependencies": {
-		"vite": ">=5"
+		"vite": ">=8"
 	}
 }
