@@ -1,8 +1,8 @@
 {
 	"name": "wtbx-vite-merge-public",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"type": "module",
-	"description": "多資源合併 (更: package.json 更新)",
+	"description": "多資源合併 (更: 優化資源映射與非同步併發複製)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
 	"files": ["dist", "readme.md"],
