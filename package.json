@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test:plugins": "tsx --test __test__scripts__/vite-plugins.test.mts",
     "lint": "eslint --fix --no-ignore --max-warnings=0",
     "format": "prettier --cache --write",
     "prepare": "husky install"
@@ -23,6 +24,7 @@
     "husky": "^8.0.3",
     "lint-staged": "^15.1.0",
     "prettier": "^3.1.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.2.2"
   }
 }
