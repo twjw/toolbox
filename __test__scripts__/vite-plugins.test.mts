@@ -72,7 +72,7 @@ test('public merge preserves later directory precedence and nested files', async
 		await fs.writeFile(path.join(publicDir, 'common', 'only.txt'), 'keep')
 		await fs.writeFile(path.join(publicDir, 'theme', 'nested', 'same.txt'), 'theme')
 		const plugin = mergePublic({ publicDir, distDir, dirNames: ['common', 'theme'] })
-		assert.equal(plugin.config({}, { command: 'build' }).publicDir, false)
+		assert.equal((await plugin.config({}, { command: 'build' })).publicDir, false)
 		await plugin.closeBundle()
 		assert.equal(
 			await fs.readFile(path.join(distDir, 'mp', 'nested', 'same.txt'), 'utf8'),
@@ -246,10 +246,40 @@ test('public merge generates development public directory and restores precedenc
 		await fs.writeFile(path.join(publicDir, 'theme', 'same.txt'), 'theme')
 		const opts = { publicDir, dirNames: ['common', 'theme'] }
 		const plugin = mergePublic(opts)
-		assert.equal(plugin.config({}, { command: 'serve' }).publicDir, publicDir)
+		assert.equal((await plugin.config({}, { command: 'serve' })).publicDir, publicDir)
 		const result = path.join(publicDir, 'mp', 'same.txt')
 		assert.equal(await fs.readFile(result, 'utf8'), 'theme')
 		await fs.rm(path.join(publicDir, 'theme', 'same.txt'))
-		plugin.config({}, { command: 'serve' })
+		await plugin.config({}, { command: 'serve' })
 		assert.equal(await fs.readFile(result, 'utf8'), 'common')
+	}))
+
+test('public merge clears stale output and preserves empty directories', async () =>
+	fixture(async dir => {
+		const publicDir = path.join(dir, 'public')
+		const distDir = path.join(dir, 'dist')
+		await fs.mkdir(path.join(publicDir, 'common', 'empty'), { recursive: true })
+		await fs.mkdir(path.join(publicDir, 'theme'), { recursive: true })
+		await fs.mkdir(path.join(distDir, 'mp'), { recursive: true })
+		await fs.writeFile(path.join(distDir, 'mp', 'stale.txt'), 'old')
+		await fs.writeFile(path.join(publicDir, 'common', 'keep.txt'), 'current')
+		const plugin = mergePublic({ publicDir, distDir, dirNames: ['common', 'theme'] })
+		await plugin.config({}, { command: 'build' })
+		await plugin.closeBundle()
+		assert.deepEqual(await fs.readdir(path.join(distDir, 'mp')), ['empty', 'keep.txt'])
+	}))
+
+test('image scan leaves complete pairs unchanged and ignores unrelated directories', async () =>
+	fixture(async dir => {
+		for (const folder of ['png', 'webp', 'other']) await fs.mkdir(path.join(dir, folder))
+		const image = { create: { width: 2, height: 2, channels: 3 as const, background: 'red' } }
+		const png = path.join(dir, 'png', 'a.png')
+		const webp = path.join(dir, 'webp', 'a.webp')
+		await sharp(image).png().toFile(png)
+		await sharp(image).webp().toFile(webp)
+		await fs.copyFile(png, path.join(dir, 'other', 'b.png'))
+		const before = await Promise.all([fs.readFile(png), fs.readFile(webp)])
+		await cycleConvertPngAndWebp({ dirs: [dir] }).config()
+		assert.deepEqual(await Promise.all([fs.readFile(png), fs.readFile(webp)]), before)
+		assert.deepEqual(await fs.readdir(path.join(dir, 'other')), ['b.png'])
 	}))
