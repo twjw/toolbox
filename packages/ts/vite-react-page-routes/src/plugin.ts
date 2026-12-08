@@ -59,16 +59,22 @@ function pageRoutes<Meta extends Record<string, any> = {}>(
 			server.watcher.on('unlink', debounceCreate)
 			server.watcher.on('add', debounceCreate)
 		},
-		resolveId(id) {
-			if (id === V_MODULE_NAME) {
-				return V_MODULE_ID
-			}
+		resolveId: {
+			filter: { id: /^(~page-routes|~~page-routes[.]jsx)$/ },
+			handler(id) {
+				if (id === V_MODULE_NAME || id === V_MODULE_ID) {
+					return V_MODULE_ID
+				}
+			},
 		},
-		load(id) {
-			if (id === V_MODULE_ID) {
-				if (resultJsx == null) return
-				return resultJsx
-			}
+		load: {
+			filter: { id: /^~~page-routes[.]jsx$/ },
+			handler(id) {
+				if (id === V_MODULE_ID) {
+					if (resultJsx == null) return
+					return resultJsx
+				}
+			},
 		},
 	}
 

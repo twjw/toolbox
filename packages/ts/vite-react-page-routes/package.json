@@ -1,19 +1,27 @@
 {
 	"name": "wtbx-vite-react-page-routes",
-	"version": "3.0.0",
+	"version": "4.0.0",
 	"type": "module",
-	"description": "v6.3 react-router 的目錄式路由生成器 (更: 修正合併目錄超過兩筆會錯誤，因為換作者所以直接升個大版)",
+	"description": "v6.3 react-router 的目錄式路由生成器 (更: 支援 Vite 8 Hook Filter 與虛擬模組熱更新)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
-	"files": ["dist", "readme.md"],
+	"files": [
+		"dist",
+		"readme.md"
+	],
 	"scripts": {
 		"build-package:vite-react-page-routes": "tsup-node src/index.ts --platform node --format esm --dts --clean",
 		"publish-package:vite-react-page-routes": "pnpm run build-package:vite-react-page-routes && npm publish"
 	},
-	"keywords": ["typescript", "vite", "plugin", "react", "react-router"],
+	"keywords": [
+		"typescript",
+		"vite",
+		"plugin",
+		"react",
+		"react-router"
+	],
 	"license": "ISC",
 	"dependencies": {
-		"vite": "^5.0.10",
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0",
 		"react-router-dom": "^6.3.0"
@@ -21,13 +29,14 @@
 	"devDependencies": {
 		"@types/node": "^20.9.0",
 		"@types/react": "^18.2.15",
+		"tsup": "^8.0.1",
 		"typescript": "^5.2.2",
-		"tsup": "^8.0.1"
+		"vite": "^8.4.1"
 	},
 	"peerDependencies": {
-		"vite": ">=4",
 		"react": ">=18",
 		"react-dom": ">=18",
-		"react-router-dom": ">=6"
+		"react-router-dom": ">=6",
+		"vite": ">=8"
 	}
 }
