@@ -368,16 +368,22 @@ function i18n(options: I18nOptions): any {
 				})
 			}
 		},
-		resolveId(id) {
-			if (id === V_MODULE_NAME) {
-				return V_MODULE_ID
-			}
+		resolveId: {
+			filter: { id: /^(~i18n|~~i18n[.]jsx)$/ },
+			handler(id) {
+				if (id === V_MODULE_NAME || id === V_MODULE_ID) {
+					return V_MODULE_ID
+				}
+			},
 		},
-		load(id) {
-			if (id === V_MODULE_ID) {
-				if (Object.keys(globMap).length === 0) return
-				return _generateStringModule({ globMap })
-			}
+		load: {
+			filter: { id: /^~~i18n[.]jsx$/ },
+			handler(id) {
+				if (id === V_MODULE_ID) {
+					if (Object.keys(globMap).length === 0) return
+					return _generateStringModule({ globMap })
+				}
+			},
 		},
 	}
 

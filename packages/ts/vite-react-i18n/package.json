@@ -1,8 +1,8 @@
 {
 	"name": "wtbx-vite-react-i18n",
-	"version": "2.0.0",
+	"version": "3.0.0",
 	"type": "module",
-	"description": "vite 與 react 的國際化處理方案 (更: 添加 AI 文檔以及整合字典新增自訂副檔名)",
+	"description": "vite 與 react 的國際化處理方案 (更: 支援 Vite 8 Hook Filter 與虛擬模組熱更新)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
 	"files": [
@@ -34,11 +34,11 @@
 		"react-dom": "^18.2.0",
 		"tsup": "^8.0.1",
 		"typescript": "^5.2.2",
-		"vite": "^5.1.6",
+		"vite": "^8.4.1",
 		"wtbx-types": "^1.0.3"
 	},
 	"peerDependencies": {
 		"react": ">=17",
-		"vite": ">=4"
+		"vite": ">=8"
 	}
 }
