@@ -1,9 +1,8 @@
 import type { Plugin } from 'vite'
 import path from 'path'
 import fs from 'fs'
-import sharp, { type PngOptions, type WebpOptions } from 'sharp'
-import imagemin from 'imagemin'
-import imageminPngquant, { Options as ImageminPngOptions } from 'imagemin-pngquant'
+import type { PngOptions, WebpOptions } from 'sharp'
+import type { Options as ImageminPngOptions } from 'imagemin-pngquant'
 
 type CycleConvertPngAndWebpOptions = {
 	/** @desc 要轉換的目錄(absolute path) */
@@ -37,49 +36,56 @@ const CONSOLE_NAME = `[${PLUGIN_NAME}]`
 const ZIP_PNG_DIR_NAME = 'zip-png'
 
 async function _convert(options: CycleConvertPngAndWebpOptions) {
-	for (let i = 0; i < options.dirs.length; i++) {
-		const dir = options.dirs[i]
-		const filenames = await fs.promises.readdir(dir)
-		let hasWebpDir = false
-		let hasPngDir = false
-
-		for (let j = 0; j < filenames.length; j++) {
-			const filename = filenames[j]
-
-			if (filename === 'webp') {
-				hasWebpDir = true
-			} else if (filename === 'png') {
-				hasPngDir = true
-			}
-
-			if (hasWebpDir && hasPngDir) break
-		}
-
-		const pngDirPath = `${dir}${SL}png`
-		const webpDirPath = `${dir}${SL}webp`
-		const relativeFilepathExistsMap: Record<string, 1> = {}
-
-		if (!hasPngDir) await fs.promises.mkdir(pngDirPath)
-		if (!hasWebpDir) await fs.promises.mkdir(webpDirPath)
-
+	for (const dir of options.dirs) {
+		await fs.promises.readdir(dir)
+		await Promise.all(
+			['png', 'webp'].map(ext => fs.promises.mkdir(path.join(dir, ext), { recursive: true })),
+		)
 		await _recursiveZipPng(dir, '', options.zipPngImageminOptions)
-		await _recursiveFindPicDirAndCreate(
-			'png',
-			dir,
-			relativeFilepathExistsMap,
-			pngDirPath,
-			options.toWebpSharpOptions,
-			options.formatPngSharpOptions,
-		)
-		await _recursiveFindPicDirAndCreate(
-			'webp',
-			dir,
-			relativeFilepathExistsMap,
-			webpDirPath,
-			options.toWebpSharpOptions,
-			options.formatPngSharpOptions,
-		)
+		const [png, webp] = await Promise.all([
+			_scanPictures(path.join(dir, 'png'), 'png'),
+			_scanPictures(path.join(dir, 'webp'), 'webp'),
+		])
+		const normalize = (key: string) => (process.platform === 'win32' ? key.toLowerCase() : key)
+		const pngKeys = new Set(png.map(normalize))
+		const webpKeys = new Set(webp.map(normalize))
+		const jobs = [
+			...png
+				.filter(key => !webpKeys.has(normalize(key)))
+				.map(key => ({ key, ext: 'png' as const })),
+			...webp
+				.filter(key => !pngKeys.has(normalize(key)))
+				.map(key => ({ key, ext: 'webp' as const })),
+		]
+		for (let i = 0; i < jobs.length; i += 4) {
+			const results = await Promise.allSettled(
+				jobs.slice(i, i + 4).map(async ({ key, ext }) => {
+					const source = path.join(dir, ext, `${key}.${ext}`)
+					await _checkCreateAnotherPic(
+						ext,
+						dir,
+						path.dirname(source),
+						path.basename(key),
+						options.toWebpSharpOptions,
+						options.formatPngSharpOptions,
+					)
+				}),
+			)
+			for (const result of results) if (result.status === 'rejected') throw result.reason
+		}
 	}
+}
+
+async function _scanPictures(root: string, ext: SupportExt, relative = ''): Promise<string[]> {
+	const result: string[] = []
+	for (const entry of await fs.promises.readdir(path.join(root, relative), {
+		withFileTypes: true,
+	})) {
+		const key = path.join(relative, entry.name)
+		if (entry.isDirectory()) result.push(...(await _scanPictures(root, ext, key)))
+		else if (entry.name.endsWith(`.${ext}`)) result.push(key.slice(0, -ext.length - 1))
+	}
+	return result
 }
 
 async function _recursiveZipPng(
@@ -115,49 +121,15 @@ async function _zipPngFile(
 	const imageminInputFilepath = zipFilepath.replace(/\\/g, '/')
 	const imageminToDirPath = toFilepath.replace(/\\/g, '/').replace(/(\/)[^\/]+$/, '$1')
 
+	const [{ default: imagemin }, { default: imageminPngquant }] = await Promise.all([
+		import('imagemin'),
+		import('imagemin-pngquant'),
+	])
 	await imagemin([imageminInputFilepath], {
 		destination: imageminToDirPath,
 		plugins: [imageminPngquant(pngImageminOptions)],
 	})
 	await fs.promises.rm(zipFilepath)
-}
-
-async function _recursiveFindPicDirAndCreate(
-	ext: SupportExt,
-	rootDirPath: string,
-	relativeFilepathExistsMap: Record<string, 1>,
-	dirPath: string,
-	toWebpSharpOptions?: WebpOptions,
-	formatPngSharpOptions?: PngOptions,
-) {
-	const lstatList = await fs.promises.readdir(dirPath, { withFileTypes: true })
-
-	for (let i = 0; i < lstatList.length; i++) {
-		const lstat = lstatList[i]
-		const filepath = `${dirPath}${SL}${lstat.name}`
-		const [, noExtFilename, fileExt] = (lstat.name.match(new RegExp(`(.+)\\.(.+)$`)) || []) as (
-			| string
-			| undefined
-		)[]
-
-		if (lstat.isDirectory()) {
-			await _recursiveFindPicDirAndCreate(ext, rootDirPath, relativeFilepathExistsMap, filepath)
-		} else if (fileExt != null && fileExt === ext) {
-			const relativeFilepath = filepath.substring(rootDirPath.length)
-
-			if (relativeFilepathExistsMap[relativeFilepath] == null) {
-				relativeFilepathExistsMap[relativeFilepath] = 1
-				await _checkCreateAnotherPic(
-					ext,
-					rootDirPath,
-					dirPath,
-					noExtFilename!,
-					toWebpSharpOptions,
-					formatPngSharpOptions,
-				)
-			}
-		}
-	}
 }
 
 function _getPathInfo(
@@ -209,6 +181,7 @@ async function _checkCreateAnotherPic(
 	try {
 		await fs.promises.access(another.filepath)
 	} catch {
+		const { default: sharp } = await import('sharp')
 		if (ext === 'png') {
 			await sharp(self.filepath).webp(toWebpSharpOptions).toFile(another.filepath)
 		} else {

@@ -1,8 +1,8 @@
 {
 	"name": "wtbx-vite-cycle-convert-png-and-webp",
-	"version": "1.4.1",
+	"version": "1.4.2",
 	"type": "module",
-	"description": "實時轉換 webp, png 檔案 (更: 修正 png/webp 檔在根非 png/webp 目錄也會生成的錯誤)",
+	"description": "實時轉換 webp, png 檔案 (更: 優化圖片配對掃描與延遲載入轉換庫)",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
 	"files": [
